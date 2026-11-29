@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jericson's Resume Adventure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">A PLAYABLE PORTFOLIO</p>
+        <h1>JERICSON'S <span>RESUME ADVENTURE</span></h1>
+      </div>
+      <div class="top-hint">HIT THE GLOWING BLOCKS TO EXPLORE</div>
+    </header>
+
+    <section class="game-shell">
+      <div class="hud">
+        <span>⭐ PORTFOLIO QUEST</span>
+        <span id="healthCount" aria-label="Health">&hearts; &hearts; &hearts; &hearts; &hearts;</span>
+        <span id="progress">0 / 8 BLOCKS</span>
+        <span>&#128142; <b id="weaponName">SPARK WAND</b> </span>
+      </div>
+      <canvas id="game" width="960" height="540" aria-label="Resume platform game"></canvas>
+
+      <section class="info-panel hidden" id="infoPanel" aria-live="polite">
+        <div class="panel-top">
+          <span class="panel-tag" id="panelTag">RESUME UNLOCKED</span>
+          <button id="closePanel" class="close-btn" aria-label="Close">×</button>
+        </div>
+        <h2 id="panelTitle"></h2>
+        <div id="panelBody"></div>
+        <button id="continueBtn" class="continue-btn">CONTINUE ADVENTURE →</button>
+      </section>
+
+      <div class="bottom-hud">
+        <span> id="coinCounter">&#x1F4B0; <b id="coinCount">0</b></span>
+        <span id="statusText">Move right and jump under the first block!</span>
+        <button id="restartBtn">RESTART</button>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="move-controls">
+        <button id="leftBtn" aria-label="Move left">◀</button>
+        <button id="rightBtn" aria-label="Move right">▶</button>
+      </div>
+      <button id="jumpBtn" class="jump-btn">JUMP ⬆</button>
+    </div>
+    <p class="instructions">Keyboard: A / D or ← / → to move · Space / W / ↑ to jump · Enter to continue</p>
+    <p class="privacy-note">Privacy tip: before publishing this portfolio online, consider hiding your phone number and full home address.</p>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
