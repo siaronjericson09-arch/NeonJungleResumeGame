@@ -1,36 +1,24 @@
-JERICSON L. SIARON - RESUME ADVENTURE (FINAL BUILD)
-=================================================
+INTERACTIVE RESUME GAME
 
-This is the complete updated game project.
+FILES:
+- index.html: Open this file to start the game.
+- style.css: Game design and layout.
+- game.js: Game controls, resume sections, music and sound effects.
 
-Included features:
-- Purple fantasy jungle background with parallax scrolling
-- Resume sections: Name, Profile, Education, Experience, Skills, Academic Projects, Seminars, Character References
-- Contact details ticker
-- Character holding a fantasy energy blaster
-- Three types of jungle monsters with health points
-- Shooting system and five-heart health system
-- Four weapon tiers: Spark Wand, Prism Blaster, Triple Nova, Celestial Cannon
-- Collectible weapon upgrades placed along the path
-- Mobile touch controls and keyboard controls
-- Final Thank You screen and fireworks
-
-FILES
-- index.html: game page
-- style.css: visual styling and controls
-- game.js: gameplay, enemies, weapons, resume content
-- jungle-background.png: jungle background image
-
-HOW TO RUN
+HOW TO RUN:
 1. Extract this ZIP file.
-2. Open the folder named Jericson_Resume_Adventure in VS Code.
-3. Open index.html using Live Server, or open it in a modern browser.
+2. Keep index.html, style.css, and game.js together in the same folder.
+3. Open the folder in Visual Studio Code.
+4. Open index.html using Live Server, or double-click index.html.
+5. Click START ADVENTURE. The browser may require this click before music can play.
 
-CONTROLS
-- A / D or Left / Right: move
-- Space / W / Up: jump
-- F: shoot energy projectile
-- Enter: continue resume panel
-- On-screen buttons: move, jump, and shoot on touch devices
+CONTROLS (ALL BUTTONS ARE INSIDE THE GAME SCREEN):
+- On-screen ◀ / ▶ buttons: Move left and right
+- On-screen JUMP button: Jump
+- On-screen SHOOT button: Fire an energy shot
+- A / D or Left / Right: Move
+- Space / W / Up: Jump
+- F or the SHOOT button: Fire an energy shot
+- MUSIC ON/OFF: Toggle background music
 
-Collect glowing weapon pickups by walking close to them. Weapon upgrades are automatic.
+If music does not start, tap/click the game once and check that the device volume is on.
