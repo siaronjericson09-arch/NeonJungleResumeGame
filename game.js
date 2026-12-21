@@ -2,7 +2,65 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const W = canvas.width, H = canvas.height;
 const jungleBackground = new Image();
+
 jungleBackground.src = "jungle-background.png";
+
+// Lightweight synthesized game audio (no external audio files required).
+let audioContext = null;
+let musicEnabled = true;
+let musicTimer = null;
+let musicStep = 0;
+function getAudioContext() {
+  if (!audioContext) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) audioContext = new AudioCtx();
+  }
+  if (audioContext && audioContext.state === "suspended") audioContext.resume();
+  return audioContext;
+}
+function playTone(frequency, duration, type="sine", volume=0.035, when=0) {
+  const ac=getAudioContext(); if(!ac) return;
+  const osc=ac.createOscillator(), gain=ac.createGain();
+  osc.type=type; osc.frequency.setValueAtTime(frequency,ac.currentTime+when);
+  gain.gain.setValueAtTime(0.0001,ac.currentTime+when);
+  gain.gain.exponentialRampToValueAtTime(volume,ac.currentTime+when+0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+when+duration);
+  osc.connect(gain); gain.connect(ac.destination);
+  osc.start(ac.currentTime+when); osc.stop(ac.currentTime+when+duration+0.03);
+}
+function startGameMusic() {
+  if(!musicEnabled || musicTimer) return;
+  getAudioContext();
+  const melody=[261.63,329.63,392.00,329.63,293.66,349.23,440.00,349.23];
+  musicTimer=window.setInterval(()=>{
+    if(!musicEnabled) return;
+    const note=melody[musicStep++%melody.length];
+    playTone(note,0.32,"triangle",0.018);
+    if(musicStep%4===1) playTone(note/2,0.48,"sine",0.012,0.02);
+  },380);
+}
+function stopGameMusic() {
+  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+}
+function playShotSound() {
+  if(!musicEnabled) return;
+  playTone(620,0.08,"sawtooth",0.045);
+  playTone(310,0.12,"triangle",0.025,0.035);
+}
+function setMusicEnabled(enabled) {
+  musicEnabled=enabled;
+  const btn=document.getElementById("musicToggle");
+  if(btn){btn.textContent=enabled?"♫ MUSIC: ON":"♫ MUSIC: OFF";btn.setAttribute("aria-pressed",String(enabled));}
+  if(enabled) startGameMusic(); else stopGameMusic();
+}
+const musicButton=document.getElementById("musicToggle");
+if(musicButton) musicButton.addEventListener("click",()=>{
+  getAudioContext(); setMusicEnabled(!musicEnabled);
+});
+// Browsers require a user gesture before audio can begin.
+const unlockAudio=()=>{if(musicEnabled) startGameMusic();};
+window.addEventListener("pointerdown",unlockAudio,{once:true});
+window.addEventListener("keydown",unlockAudio,{once:true});
 
 const ui = {
   panel: document.getElementById("infoPanel"),
@@ -24,7 +82,7 @@ const sections = [
   {
     title: "PROFILE",
     tag: "ABOUT ME",
-    body: `<p>A dedicated Bachelor of Science in Computer Engineering student at Polytechnic University of the Philippines-Parañaque. I am eager to develop my knowledge and skills in computer hardware, software development, and information technology. I am willing to learn new technologies, improve my technical abilities, and gain practical experience that will help me grow professionally.</p>`
+    body: `<p>A dedicated BS Computer Engineering student at PUP Parañaque seeking an internship. I aim to contribute my technical skills, analytical thinking, and willingness to learn while gaining professional experience.</p>`
   },
   {
     title: "EDUCATION",
@@ -98,7 +156,7 @@ const blocks = blockXs.map((x, i) => ({x, y:260, w:62, h:58, index:i, hit:false,
 const coins = [];
 for (let i=0;i<55;i++) coins.push({x:180+i*118, y: i%2 ? 405 : 395, taken:false});
 const keys = {left:false,right:false};
-let camera=0, score=0, unlocked=0, panelOpen=false, contactIndex=0;
+let camera=0, score=0, unlocked=0, panelOpen=false, contactIndex=0, gameStarted=false;
 let contactTimer=0, contactVisible=false, contactText="", contactLabel="", finalMode=false;
 let fireworks=[], frame=0;
 // Fantasy combat: a harmless star-energy launcher and magical jungle creatures.
@@ -188,7 +246,7 @@ function updateContactSlides() {
 }
 function update() {
   frame++;
-  if (!panelOpen && !finalMode) {
+  if (gameStarted && !panelOpen && !finalMode) {
     if(keys.left){player.vx-=0.7;player.face=-1;}
     if(keys.right){player.vx+=0.7;player.face=1;}
     player.vx*=0.82;
@@ -252,7 +310,7 @@ function shootEnergy() {
     shots.push({x:startX,y:player.y+22,vx:direction*weapon.speed,vy:Math.sin(angle)*weapon.speed,damage:weapon.damage,color:weapon.color,life:70});
   }
   shootCooldown=weapon.cooldown;
-  playShootSound();
+  playShotSound();
 }
 function updateCombat() {
   for (const m of monsters) {
@@ -463,6 +521,7 @@ function jump() {
 }
 window.addEventListener("keydown",e=>{
   if(["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code))e.preventDefault();
+  if(!gameStarted) return;
   if(e.code==="ArrowLeft"||e.code==="KeyA")keys.left=true;
   if(e.code==="ArrowRight"||e.code==="KeyD")keys.right=true;
   if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")jump();
@@ -484,9 +543,17 @@ bindHold("leftBtn","left");bindHold("rightBtn","right");
 document.getElementById("jumpBtn").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 const shootBtn=document.getElementById("shootBtn");
 if(shootBtn) shootBtn.addEventListener("pointerdown",e=>{e.preventDefault();shootEnergy();});
+document.getElementById("startBtn").addEventListener("click",()=>{
+  gameStarted=true;
+  document.getElementById("startScreen").classList.add("hidden");
+  ui.status.textContent="Move right and jump under the first glowing block!";
+  getAudioContext();
+  if(musicEnabled) startGameMusic();
+});
+
 document.getElementById("restartBtn").addEventListener("click",()=>{
   player.x=75;player.y=350;player.vx=0;player.vy=0;player.grounded=false;
-  camera=0;score=0;unlocked=0;panelOpen=false;contactIndex=0;contactTimer=0;
+  camera=0;score=0;unlocked=0;panelOpen=false;contactIndex=0;contactTimer=0;gameStarted=false;
   contactVisible=false;finalMode=false;fireworks=[];shots=[];health=5;shootCooldown=0;hurtTimer=0;
   monsters.forEach((m,i)=>{m.alive=true;m.x=[590,1510,2440,3440,4510,5520][i];m.hp=m.type+1;});
   weaponIndex=0;weaponPickups.forEach(p=>p.taken=false);
@@ -494,228 +561,9 @@ document.getElementById("restartBtn").addEventListener("click",()=>{
   const healthEl=document.getElementById("healthCount");if(healthEl)healthEl.textContent="♥ ♥ ♥ ♥ ♥";
   blocks.forEach(b=>b.hit=false);coins.forEach(c=>c.taken=false);
   ui.panel.classList.add("hidden");ui.coins.textContent="0";
-  ui.progress.textContent="0 / 8 BLOCKS";ui.status.textContent="Move right and jump under the first block!";
+  document.getElementById("startScreen").classList.remove("hidden");
+  ui.progress.textContent="0 / 8 BLOCKS";ui.status.textContent="Press START ADVENTURE when ready!";
 });
 loop();
 
-
-// ================= OPENING INSTRUCTIONS (ADDED ONLY) =================
-// This overlay is added without changing the original game mechanics or code.
-const instructionStyle = document.createElement("style");
-instructionStyle.textContent = `
-  #gameInstructions {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    box-sizing: border-box;
-    background: rgba(7, 5, 25, .94);
-    font-family: Arial, sans-serif;
-    color: #fff;
-  }
-  #gameInstructions .instruction-card {
-    width: min(470px, 100%);
-    max-height: 90vh;
-    overflow-y: auto;
-    box-sizing: border-box;
-    padding: 26px;
-    text-align: center;
-    border-radius: 20px;
-    background: linear-gradient(145deg, #35145a, #101d43);
-    border: 2px solid #78f5d0;
-    box-shadow: 0 0 28px rgba(120,245,208,.35);
-  }
-  #gameInstructions h1 {
-    color: #a9ffe9;
-    margin: 0 0 18px;
-    font-size: 27px;
-  }
-  #gameInstructions p {
-    margin: 11px 0;
-    line-height: 1.45;
-  }
-  #gameInstructions .objective {
-    color: #ffe27a;
-    margin-top: 19px;
-  }
-  #startAdventure {
-    margin-top: 18px;
-    padding: 13px 30px;
-    border: 0;
-    border-radius: 10px;
-    background: #8c4de8;
-    color: white;
-    font-size: 17px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-  #startAdventure:hover { background: #a96cff; }
-  #gameInstructions .hint {
-    color: #b8c7e8;
-    font-size: 12px;
-    margin-top: 15px;
-  }
-`;
-document.head.appendChild(instructionStyle);
-
-const instructionOverlay = document.createElement("div");
-instructionOverlay.id = "gameInstructions";
-instructionOverlay.innerHTML = `
-  <div class="instruction-card">
-    <h1>🎮 HOW TO PLAY</h1>
-    <p><b>← / → or A / D</b> — Move left and right</p>
-    <p><b>SPACE / W / ↑</b> — Jump</p>
-    <p><b>F</b> — Fire your energy blaster</p>
-    <p><b>On-screen buttons</b> — Use the controls shown on the game screen</p>
-    <p><b>❤️ Hearts</b> — Avoid touching monsters to protect your health</p>
-    <p><b>Glowing blocks (?)</b> — Jump into them to unlock resume sections</p>
-    <p><b>Weapon upgrades</b> — Collect them to improve your energy shots</p>
-    <p class="objective"><b>OBJECTIVE</b><br>
-      Explore the jungle, collect coins, defeat monsters, and unlock all 8 resume blocks.
-    </p>
-    <button id="startAdventure" type="button">START ADVENTURE</button>
-    <p class="hint">Tip: Press ENTER to continue after reading a resume information panel.</p>
-  </div>
-`;
-document.body.appendChild(instructionOverlay);
-
-// Keep the original keyboard controls inactive until START ADVENTURE is clicked.
-// This listener does not modify the original keyboard-control code.
-window.addEventListener("keydown", function(event) {
-  if (document.getElementById("gameInstructions")) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
-}, true);
-
-window.addEventListener("keyup", function(event) {
-  if (document.getElementById("gameInstructions")) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
-}, true);
-
-document.getElementById("startAdventure").addEventListener("click", function() {
-  instructionOverlay.remove();
-  ui.status.textContent = "Adventure started! Move right and jump under the first block.";
-});
-// ================= END OF ADDED OPENING INSTRUCTIONS =================
-
-
-// ================= GAME MUSIC + SHOOT SOUND + IN-GAME SHOOT BUTTON =================
-// Music and sound effects are generated with Web Audio; no extra audio files needed.
-let gameAudioContext = null;
-let musicTimer = null;
-let musicStep = 0;
-let musicEnabled = true;
-const gameTune = [523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,659.25,783.99,1046.5,880,783.99,659.25,587.33];
-
-function getGameAudioContext() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  if (!gameAudioContext) gameAudioContext = new AudioContextClass();
-  if (gameAudioContext.state === "suspended") gameAudioContext.resume();
-  return gameAudioContext;
-}
-
-function playMusicNote(frequency, startTime, duration) {
-  const audio = getGameAudioContext();
-  if (!audio || !musicEnabled) return;
-  const oscillator = audio.createOscillator();
-  const volume = audio.createGain();
-  oscillator.type = "triangle";
-  oscillator.frequency.setValueAtTime(frequency, startTime);
-  volume.gain.setValueAtTime(0.0001, startTime);
-  volume.gain.exponentialRampToValueAtTime(0.045, startTime + 0.025);
-  volume.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-  oscillator.connect(volume);
-  volume.connect(audio.destination);
-  oscillator.start(startTime);
-  oscillator.stop(startTime + duration + 0.02);
-}
-
-function startGameMusic() {
-  const audio = getGameAudioContext();
-  if (!audio || musicTimer || !musicEnabled) return;
-  musicStep = 0;
-  const playNextNote = () => {
-    if (!musicEnabled || !gameAudioContext) return;
-    const now = gameAudioContext.currentTime;
-    const frequency = gameTune[musicStep % gameTune.length];
-    playMusicNote(frequency, now, 0.23);
-    if (musicStep % 4 === 0) playMusicNote(frequency / 2, now, 0.38);
-    musicStep++;
-  };
-  playNextNote();
-  musicTimer = window.setInterval(playNextNote, 280);
-}
-
-function stopGameMusic() {
-  if (musicTimer) {
-    window.clearInterval(musicTimer);
-    musicTimer = null;
-  }
-}
-
-function playShootSound() {
-  const audio = getGameAudioContext();
-  if (!audio) return;
-  const now = audio.currentTime;
-  const oscillator = audio.createOscillator();
-  const volume = audio.createGain();
-  oscillator.type = "sawtooth";
-  oscillator.frequency.setValueAtTime(620, now);
-  oscillator.frequency.exponentialRampToValueAtTime(150, now + 0.16);
-  volume.gain.setValueAtTime(0.0001, now);
-  volume.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
-  volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-  oscillator.connect(volume);
-  volume.connect(audio.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.2);
-}
-
-// The SHOOT control is part of the in-game control bar in index.html.
-// Bind it directly so there is only one SHOOT button.
-const inGameShootButton = document.getElementById("shootBtn");
-if (inGameShootButton) {
-  inGameShootButton.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    event.stopPropagation();
-    shootEnergy();
-  });
-}
-
-// Browsers start audio only after a user action. Start music on START ADVENTURE.
-document.getElementById("startAdventure").addEventListener("click", () => {
-  getGameAudioContext();
-  startGameMusic();
-});
-
-// In-game music toggle.
-const musicToggle = document.createElement("button");
-musicToggle.id = "musicToggle";
-musicToggle.type = "button";
-musicToggle.textContent = "♫ MUSIC ON";
-musicToggle.style.cssText = `
-  position:absolute; top:48px; right:20px; z-index:25;
-  padding:6px 10px; border:1px solid #78f5d0; border-radius:8px;
-  background:#14294a; color:#78f5d0;
-  font:800 11px Nunito,Arial,sans-serif; cursor:pointer;
-`;
-document.querySelector(".game-shell").appendChild(musicToggle);
-musicToggle.addEventListener("click", () => {
-  musicEnabled = !musicEnabled;
-  if (musicEnabled) {
-    getGameAudioContext();
-    startGameMusic();
-    musicToggle.textContent = "♫ MUSIC ON";
-  } else {
-    stopGameMusic();
-    musicToggle.textContent = "♫ MUSIC OFF";
-  }
-});
-// ================= END OF GAME AUDIO + IN-GAME SHOOT BUTTON =================
+window.addEventListener("pagehide",stopGameMusic);
